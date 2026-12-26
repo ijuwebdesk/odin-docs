@@ -55,7 +55,8 @@ const PLAYBOOK_RULES = [
   ...SENSITIVE.filter(([what]) => what !== 'an internal link or code' && what !== 'a payment-platform product ID'),
   ['a private repo or redeem code', /ijuwebdesk\/learn|OdinExclusive|dfy\?k=/i],
 ]
-const ALLOWED_EMAILS = /^(?:support|hello)@hey(?:silk|odin)ai\.com$/i
+// support@kvsocial.com handles the other products sold through Silk's checkout.
+const ALLOWED_EMAILS = /^(?:(?:support|hello)@hey(?:silk|odin)ai\.com|support@kvsocial\.com)$/i
 
 const LEARNED_HEADING = '## Learned from tickets'
 
