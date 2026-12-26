@@ -16,6 +16,10 @@ import { Steps, Aside } from '@astrojs/starlight/components'
   />
 </div>
 
+<Aside type="tip">
+There's also a [phone app for iPhone and Android](/features/phone-app/), with live progress, files and history.
+</Aside>
+
 The Telegram Bridge lets you send tasks and messages to Silk from your phone via Telegram. Silk receives them, runs them as background agent sessions, and replies in the same chat.
 
 <Aside>
@@ -25,22 +29,18 @@ The bridge connects to the Silk instance running on your desktop. Your computer 
 ## Setting up the Telegram Bridge
 
 <Steps>
-1. Open the Silk panel and go to **Settings → Telegram**.
+1. In Silk, open **Settings → Connect a phone**. If you don't see a QR code, click **Connect**.
 
-2. Click **Connect**. Silk generates a time-limited pairing code and displays it on screen along with the exact command to send.
+2. Click **Prefer Telegram? Use it instead**.
 
-3. Open Telegram on your phone and search for **@SilkAI_bot**. Open a chat with it.
+3. Scan the QR code with your phone's camera. Telegram opens a chat with **@SilkAI_bot**.
 
-4. Send the command Silk shows — it looks like:
-   ```
-   /pair XXXXXX
-   ```
-   where `XXXXXX` is the code shown in Silk.
-
-5. The bot confirms the pairing and Silk's settings panel updates to show **Connected**.
+4. Tap **Start**. Silk shows that Telegram is connected.
 </Steps>
 
-The pairing code expires after a short time. If it runs out before you send the command, click **Connect** again to generate a new one.
+**Can't scan it?** Open a chat with **@SilkAI_bot** in Telegram and send the command Silk shows, which looks like `/pair XXXXXX`.
+
+The code expires after a short time, and Silk replaces it with a new one. Always use the code on screen now.
 
 ## Sending tasks
 
@@ -49,7 +49,7 @@ Once paired, any message you send to **@SilkAI_bot** in Telegram is forwarded to
 You can also send **voice messages** (Silk transcribes them) and **files / screenshots** as part of a task.
 
 <Aside>
-Sending and receiving text messages works on any paired plan. Having Silk **pull in and work with files from your computer** is included with the **Unlimited plan** — you'll need at least that tier for full file access over the bridge.
+Text messages work on every plan. Basic includes 5 Telegram tasks a day. **Files and voice messages need a paid plan.** See [Plans & Limits](/reference/plans/).
 </Aside>
 
 ## Commands
@@ -71,6 +71,18 @@ In a direct chat you can just type what you want. These commands are also availa
 | `/unpair` | Disconnect this chat |
 | `/help` | Show what Silk can do |
 
+## Using Silk Cloud from Telegram
+
+If you have [Silk Cloud](/features/silk-cloud/), open **Settings → Silk Cloud** and click **Add to my Telegram chat**. Then start a message with `@cloud` to send it there, such as `@cloud check my inbox`. Other messages still go to your computer.
+
+## Asking about your memory
+
+Be specific, because a vague request can be taken as a new task. For example: *"Send me a list of everything saved in your memory about me."*
+
+## What does "Shell" mean?
+
+While a task runs, Silk sends short progress updates. One that starts with **Shell** means Silk is running a command on your computer, usually to search files.
+
 ## Using Silk in a group chat
 
 You can add **@SilkAI_bot** to a Telegram group and pair the group, but there's one difference: **in a group, start every task with `/do`**.
@@ -87,7 +99,7 @@ Plain messages in a group are never delivered to the bot. That's a Telegram priv
 
 ## Disconnecting
 
-Go to **Settings → Telegram** and click **Unpair** to remove the connection, or send `/unpair` in the chat. You can re-pair at any time by clicking **Connect** again.
+Go to **Settings → Connect a phone** and click **Remove** next to Telegram to remove the connection, or send `/unpair` in the chat. You can re-pair at any time by clicking **Connect** again.
 
 <Aside>
 **Messaging @UseOdinAI_bot?** That was the bot's name before Odin became Silk. It has been retired and replies with a pointer to the new one. Open **@SilkAI_bot**, send `/start`, and carry on: your pairing carries over, so there is no need to pair again.

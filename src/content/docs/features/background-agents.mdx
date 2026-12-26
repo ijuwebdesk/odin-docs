@@ -14,10 +14,10 @@ Background agents (background tasks) are Silk's way of handling work that takes 
 
 ## How to start one
 
-- **Type** it: in the **What should Silk do?** box on Home or **New background task** on the Tasks page of the [app window](/features/app-window/), in the panel's task box, or in the [type bar](/features/typing/) (double-tap Shift, then press **Tab** until it says Background, or start with `/bg`).
-- **Send it over [Telegram](/features/telegram/)** from your phone.
+- **Type** it: in the **What should Silk do?** box on Home or **New background task** on the Tasks page of the [app window](/features/app-window/), in the [panel](/features/panel/)'s task box (choose **Task**), or in the [type bar](/features/typing/) (double-tap Shift, then press **Tab** until it says Background, or start with `/bg`).
+- **Send it from your phone** with the [Hey Silk app](/features/phone-app/) or [Telegram](/features/telegram/).
 - **Speak it**, and say *"start a background agent"* (or *"in the background"*) in your request.
-- **Accept a [suggestion card](/features/suggestions/)**, or let a [scheduled task](/features/scheduled-tasks/) start it.
+- **Accept a [suggestion card](/features/suggestions/)** or one of [Today's ideas](/features/todays-ideas/), or let a [scheduled task](/features/scheduled-tasks/) start it.
 
 You can also attach images and files to the task: paste, drop or use the paperclip. See [Typing to Silk](/features/typing/#attaching-images-and-files).
 
@@ -34,13 +34,18 @@ When you **speak** a task, include "start a background agent". Otherwise Silk ma
 - **Tasks page** (app window): every task with live progress. Open one to see its plan, each step it took, what it has spent, the files it made (with **Open** and **Show in Finder** buttons) and its result.
 - **Agent Dock**: a stack of orbs on the edge of your screen, one per running task. Click an orb to see the task's card. You can **drag the dock** anywhere by its orbs (double-click to put it back), and with two or more tasks a toggle under the stack collapses it to the most urgent one.
 
-If Silk needs an answer from you, the task waits and shows its question on the card and under **Waiting for you** on Home. Reply there, or from Telegram.
+If Silk needs an answer from you, the task waits and shows its question on the card and under **Waiting for you** on Home. Reply there, on your phone, or from Telegram.
+
+When a task finishes, Silk plays a sound and shows the result as text. It doesn't read background results aloud.
+
+**Card too small to read?** Choose a larger **Text size** in **Settings → Look & feel**. You can also click the mic on the card to speak to that task instead of typing.
 
 ## What tasks can do
 
 - Read, write and organise **files** on your computer, and make PDFs, spreadsheets and documents.
 - **Search the web** and read pages.
 - Work in websites with the **[Silk Browser](/features/silk-browser/)**, using the logins you've saved there.
+- **[Make and edit pictures](/features/pictures/)**, with a paid ChatGPT plan.
 - Run **commands and scripts**.
 - Use your **[skills](/features/skills/)**, **[connected apps](/features/community/#connected-apps)** and **[MCP servers](/features/mcp-servers/)**.
 - Read and add to your **[memory](/features/memory/)**.
@@ -71,6 +76,10 @@ If you use OpenRouter, **Settings → Background tasks → Spending** sets how m
 | **Scheduled tasks** | 0.10, 0.25, 0.50, 1 dollar, or None (lower, because nobody is watching) |
 
 When a task reaches its cap it stops; reply **continue** to keep going. A budget you give in the request (*"keep it under 50 cents"*) lowers the cap for that task. The cap covers the task's helpers too. Each task can also make up to **25 web searches**.
+
+## Editing files in a folder you choose
+
+To have Silk work on a set of files, such as a website or a coding project, create a [project](/features/history-projects/#projects), set its **working folder** to the folder that holds them, and run the task in that project. Silk treats that folder as its workspace.
 
 ## Stopping a task
 

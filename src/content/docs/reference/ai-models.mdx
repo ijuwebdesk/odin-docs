@@ -13,7 +13,7 @@ So we built our own benchmark. It runs Silk's real agent, with the same instruct
 
 ## Our recommendations
 
-You can change your model any time in **Settings → Model ID**. Copy the ID exactly as shown.
+You can change your model any time in **Settings → AI engine → Model ID**. Copy the ID exactly as shown.
 
 | Model | Model ID | Why |
 |---|---|---|
@@ -67,6 +67,8 @@ You can change your model any time in **Settings → Model ID**. Copy the ID exa
 
 From Silk 1.1.79 you can [power Silk with your ChatGPT subscription](/getting-started/chatgpt-subscription/) instead of an OpenRouter key. We ran the same benchmark through it on three ChatGPT plans in October 2026, using the model Silk recommends for each plan.
 
+**Since then, the recommended model has changed.** From Silk 1.1.88 it's GPT-6 Astra on Plus and Pro. We haven't benchmarked Astra yet, so these results are for the previous default, GPT-6.1 Sol.
+
 **ChatGPT Plus, full benchmark (62 runs), next to the best OpenRouter models:**
 
 | Model | Passed | Median time | Cost per task |
@@ -91,7 +93,7 @@ What this means:
 
 ## On a Claude plan
 
-From Silk 1.1.81 you can [power Silk with your Claude subscription](/getting-started/claude-subscription/). We haven't run the full benchmark on it yet, so there are no Claude results here for now. We'll add them once we have. Until then, leave the model on **Recommended (Sonnet)**: Opus is more capable but uses up your plan's allowance faster, and Haiku is quicker but less careful on multi-step work.
+From Silk 1.1.81 you can [power Silk with your Claude subscription](/getting-started/claude-subscription/). We haven't run the full benchmark on it yet, so there are no Claude results here for now. We'll add them once we have. Until then, leave the model on **Recommended (Opus)** at **Low** effort. Sonnet uses less of your plan's allowance, and Haiku is quicker but less careful on multi-step work.
 
 ## Limits of this benchmark
 

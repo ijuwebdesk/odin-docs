@@ -44,7 +44,7 @@ While Silk is clicking and typing for you, any of these stops it immediately:
 - **Push the mouse pointer into the top-left corner** of the screen and hold it there for a moment.
 
 :::note
-**`Escape` doesn't hide the cursor overlay.** It only stops a running task. To hide the overlay, click **Hide Overlay** at the bottom of the Silk panel, or turn off **Show Silk's cursor** in Settings → Look & feel.
+**`Escape` doesn't hide the cursor overlay.** It only stops a running task. To hide the overlay, turn off **Show Silk's cursor** in Settings.
 :::
 
 ## Panel controls
@@ -52,6 +52,6 @@ While Silk is clicking and typing for you, any of these stops it immediately:
 | Action | How |
 |---|---|
 | Open or close the panel | Click the Silk icon in the menu bar or system tray, or press the panel shortcut above |
-| Open settings | Click the gear icon in the panel, or **Settings** in the [app window](/features/app-window/) |
-| Start a fresh conversation | Click **Clear context** in the panel |
-| Show or hide the cursor overlay | Click **Hide Overlay** / **Show Overlay** at the bottom of the panel |
+| Open settings | Click **Settings** in the [panel](/features/panel/) or the [app window](/features/app-window/) |
+| Start a fresh conversation | In the panel, click **History → Clear conversation context** |
+| Show or hide the cursor overlay | Turn **Show Silk's cursor** on or off in the panel's **Settings** tab |

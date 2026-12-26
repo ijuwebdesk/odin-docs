@@ -36,16 +36,16 @@ Holding the keys down, or pressing once and waiting, leaves Silk listening forev
 
 **2. Check whether Silk heard you.** After you speak, does the text of what you said appear in the panel?
 
-- **No text appears:** Silk isn't hearing you. Open the panel's **Audio** settings, choose the right **microphone** (the default is often a webcam or a Bluetooth headset in another room), and run the **mic test**: the level bars should move when you speak. If they don't, pick another mic and test again. If your request only ever shows up as "you" or nothing at all, it's the wrong mic.
+- **No text appears:** Silk isn't hearing you. Open **Settings → Voice & audio**, choose the right **microphone** (the default is often a webcam or a Bluetooth headset in another room), and run the **mic test**: the level bars should move when you speak. If they don't, pick another mic and test again. If your request only ever shows up as "you" or nothing at all, it's the wrong mic.
 - **Your words appear but you hear nothing:** go to step 3.
 
 **3. Check that speaking is on and you can hear it.**
 
-- In **Settings → Audio**, make sure **Speaking** is set to **On**.
+- In **Settings → Voice & audio**, make sure **Speaking** is set to **On**.
 - Check your computer's volume, the output device (speakers vs. headphones), and that Do Not Disturb or Focus mode isn't muting it. Play any video to confirm sound works.
 - Even with no sound, Silk's reply still appears as text in the panel.
 
-**4. Check permissions.** Click the **shield icon** at the top of the panel. If Microphone shows a red status, grant it again. See [Permissions Setup](/getting-started/permissions/).
+**4. Check permissions.** Open **Settings → Permissions**. If Microphone shows a red status, grant it again. See [Permissions Setup](/getting-started/permissions/).
 
 **5. Try a different network.** Silk's voice features need the internet. If everything above looks right, connect your computer to your **phone's hotspot** and try again. If it works there, your Wi-Fi, VPN, firewall or security software is blocking Silk.
 
@@ -88,7 +88,7 @@ If you power Silk with a subscription instead of a key, sign-in problems, usage 
 
 ## "API error: fetch failed" or other network errors
 
-This means Silk's request to the AI never reached OpenRouter. It's a network problem, not your key, your credits or your task: it fails the same way on simple and complex requests. Silk has no email or account connections to reset, so there's nothing to fix in its settings.
+This means Silk's request to the AI never reached OpenRouter. It's a network problem, not your key, your credits or your task: it fails the same way on simple and complex requests. Resetting accounts or settings in Silk won't fix it.
 
 <Steps>
 1. **Update Silk.** Newer versions automatically retry when a connection drops for a moment, which clears most cases. See [Updating Silk](#updating-silk).
@@ -111,7 +111,7 @@ When an update is ready, you'll see:
 
 Restarting takes a few seconds and Silk comes back on its own. **Nothing is lost:** your skills, memory, schedules, license and API key are all kept.
 
-**Not sure if you're up to date?** Open the panel and look at the button in the bottom bar (in the [app window](/features/app-window/), it's at the bottom of the Settings menu):
+**Not sure if you're up to date?** Open **Settings** and look at the button at the bottom:
 
 | It says | What to do |
 |---|---|
@@ -143,11 +143,11 @@ If Silk answers without mentioning what's on your screen, this is almost always 
 
 ## The cursor overlay
 
-**It doesn't appear:** confirm Screen Recording is granted on macOS, try in a normal (not full-screen) window, and restart Silk if it was working before. Check it isn't switched off: the bottom of the panel should say **Hide Overlay**, not **Show Overlay**.
+**It doesn't appear:** confirm Screen Recording is granted on macOS, try in a normal (not full-screen) window, and restart Silk if it was working before. Check that **Show Silk's cursor** is on in **Settings**.
 
 **It seems to block my clicks:** update Silk; this was fixed in an earlier version. If it happens anyway, press `Escape` to stop any running task, then quit and reopen Silk.
 
-To hide the overlay, use **Hide Overlay** at the bottom of the panel. `Escape` stops tasks; it doesn't hide the overlay.
+To hide the overlay, turn off **Show Silk's cursor** in **Settings**. Before Silk 1.1.88, use **Hide Overlay** at the bottom of the panel. `Escape` stops tasks; it doesn't hide the overlay.
 
 ---
 
@@ -178,6 +178,16 @@ Act Mode controls your mouse and keyboard in real time. It stops on purpose if y
 
 ---
 
+## "Patch rejected: writing is blocked by read-only sandbox"
+
+This can happen when Silk runs on a ChatGPT plan. It isn't a setting you need to change. Run the task again and tell Silk which tool to use:
+
+> "Use your write_file tool to save the file. Don't use apply_patch."
+
+For an important file, ask Silk to save a backup copy first.
+
+---
+
 ## Google sign-in keeps looping during a task
 
 Google blocks sign-in in a browser Silk is controlling (*"This browser or app may not be secure"*). Sign in once with **Settings → Silk Browser → Sign in to Google**, then close that window. From Silk 1.1.85 Silk opens this for you when a task needs it. See [The Silk Browser](/features/silk-browser/#signing-in-to-google).
@@ -197,8 +207,19 @@ Click the Silk menu-bar or tray icon → **Suggestions**, and pick **Show cards*
 ## Scheduled task didn't run
 
 - Was the computer on, awake and running Silk at that time? Turn on **Start Silk at login** and **Settings → Background tasks → Stay reachable**. See [Keeping your computer reachable](/features/scheduled-tasks/#keeping-your-computer-reachable).
+- Was the computer asleep? Turn on [Wake for scheduled tasks](/features/scheduled-tasks/#wake-a-sleeping-computer).
+- Is it set to run on Silk Cloud? Check **Settings → Silk Cloud** for anything waiting for you.
 - Is the schedule paused? Check it in **Schedules**.
 - On Basic, only one schedule can be active.
+
+## Phone app or Silk Cloud problems
+
+- [Fix a problem with the phone app](/features/phone-app/#fix-a-problem)
+- [Why Silk Cloud says "Asleep" or "Waiting for you"](/features/silk-cloud/#why-does-it-say-asleep)
+
+## I can't find a button that used to be in the panel
+
+The panel changed in Silk 1.1.88. See [Where did that button go?](/features/panel/#where-did-that-button-go)
 
 ## Community perks (premium voices, Connected apps) are missing
 
@@ -209,7 +230,7 @@ Your Skool email may differ from your Silk license email. Open **License** and c
 ## Silk is slow, or using a lot of credits
 
 - **Check your model first.** The default, `deepseek/deepseek-v4.1-flash`, is the fastest accurate model in [our benchmark](/reference/ai-models/) at about a cent per task. Older or heavier models can be several times slower and pricier.
-- **Start fresh.** Long conversations make every request bigger. Click **Clear context** in the panel when you change topic.
+- **Start fresh.** Long conversations make every request bigger. When you change topic, open the panel's **History** tab and click **Clear conversation context**.
 - **Watch your spend:** Settings shows today's **API spend** for your key, and **Settings → Background tasks → Spending** caps what each task may spend.
 - **Turn helpers down:** **Settings → Background tasks → Helpers per task** set to 2 or Off.
 
@@ -253,7 +274,7 @@ Sign-in email not arriving, "all seats in use", or new features missing after an
 2. If that doesn't solve it, **[talk to a human](/support/#human)**. The Silk team replies by email, usually within one business day.
 3. As a last resort, email [support@heysilkai.com](mailto:support@heysilkai.com).
 
-When you get in touch, say which computer you use (Mac or Windows), your Silk version, and what you've tried. If an Act Mode task went wrong, **Copy agent logs** in the Silk panel copies a step-by-step record of that task to paste into your message. It includes what Silk saw on screen, so read it first and remove anything private. **Never include your OpenRouter API key.**
+When you get in touch, say which computer you use (Mac or Windows), your Silk version, and what you've tried. To copy your version and **support code**, click the version number at the bottom of **Settings**. If a task went wrong, open it in [History](/features/history-projects/) and click **Copy** to get a step-by-step record to paste into your message. It includes what Silk saw on screen, so read it first and remove anything private. **Never include your OpenRouter API key.**
 
 <Aside type="tip">
 Silk also shows a **feedback pop-up** when something goes wrong. Sending it goes straight to the team and helps us fix the problem.

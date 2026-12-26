@@ -30,7 +30,7 @@ With MCP servers, Silk can:
 
 ## Adding an MCP server
 
-1. Open the Silk panel and open the **MCP integrator** (**Settings → MCP Servers → Add Server**).
+1. Click **MCP servers** in the panel's **Settings** tab, or open **Library → Connections** in the app window.
 2. Enter the server name and the command to start it (or the URL for remote/hosted servers).
 3. Click **Add Server** / **Connect**.
 
@@ -46,7 +46,7 @@ Many hosted servers (Notion is a good example) authenticate over OAuth. After yo
 
 ### Servers that need an API key or account ID
 
-Some providers (for example GoHighLevel / Lead Connector) need more than a generic command. In those cases you typically use the provider's **per-client endpoint** and supply extra fields such as a **location / account ID** and a **bearer API token** you generate in that provider's settings (often under *Private Integrations*). Paste the endpoint, fill in those fields, and connect.
+Some providers need more than a generic command. In those cases you typically use the provider's **per-client endpoint** and supply extra fields such as a **location / account ID** and a **bearer API token** you generate in that provider's settings . Paste the endpoint, fill in those fields, and connect.
 
 <Aside type="caution">
 **Don't enable every tool.** If you give the AI too many tools at once it's more likely to hallucinate or pick the wrong one. Enable only the tools you actually want that server to use.
@@ -80,6 +80,20 @@ After connecting, you can ask Silk things like "list all TypeScript files in my 
   }
 }
 ```
+
+## GoHighLevel
+
+Use the built-in **GoHighLevel** preset. Don't sign in to GoHighLevel through the Silk Browser, because its login codes don't work there.
+
+1. In your GoHighLevel **sub-account**, go to **Settings → Private Integrations** and create a token. Tick everything you want Silk to use, such as contacts, conversations, calendars and forms.
+2. In Silk, open **MCP servers** and choose **GoHighLevel**.
+3. Paste the token and connect. If you're using an agency token, fill in the **Location ID** too.
+
+Add one connection for each sub-account.
+
+## Replit
+
+Silk doesn't have a Replit preset, but Replit has its own MCP server that you can add as a custom server. We haven't tested every Replit feature with Silk, so start with a small task and check the result.
 
 ## Walkthroughs: connecting real integrations
 
@@ -137,7 +151,7 @@ Many MCP servers require API keys or tokens. Pass these as environment variables
 
 ## Managing servers
 
-Go to **Settings → MCP Servers** to view all connected servers, disconnect them, or check their status. Servers are started when Silk launches and stopped when it quits.
+Open **MCP servers** (panel) or **Library → Connections** (app window) to view all connected servers, disconnect them, or check their status. Servers are started when Silk launches and stopped when it quits.
 
 <Aside type="caution">
 Only connect MCP servers from sources you trust. A malicious server could instruct Silk to read sensitive files or take unintended actions.

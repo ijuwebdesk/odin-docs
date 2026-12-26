@@ -35,9 +35,13 @@ The overlay appears on the correct display — Silk tracks which screen contains
 
 By default the overlay **stays on screen**, so you always see where Silk is pointing. It never blocks your clicks: you can work straight through it.
 
-To have it appear only while Silk is pointing at something, click **Hide Overlay** at the bottom of the Silk panel. Click **Show Overlay** to bring it back.
+To have it appear only while Silk is pointing at something, turn off **Show Silk's cursor**. It's in the panel's **Settings** tab, and in **Settings → Look & feel** in the app window. (Before Silk 1.1.88, click **Hide Overlay** at the bottom of the panel.)
 
 `Escape` doesn't hide the overlay. It stops a task Silk is running.
+
+## Is the purple trail behind my mouse a virus?
+
+No. It's part of Silk, and it doesn't mean your computer has been hacked. Turn off **Show Silk's cursor** to hide it.
 
 ## Overlay visibility
 

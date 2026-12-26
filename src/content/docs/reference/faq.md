@@ -42,15 +42,15 @@ No. On a Claude or ChatGPT plan, Silk only uses your plan's allowance and never 
 
 ### Which computers does Silk run on?
 
-**macOS 12 or later** (Apple Silicon or Intel) and **Windows 10 or later** (64-bit). Windows on ARM devices, such as the Surface Pro 11, run Silk through Windows' built-in emulation. Silk isn't available for Linux, iPhone or Android, but you can send it tasks from your phone with the [Telegram Bridge](/features/telegram/).
+**macOS 12 or later** (Apple Silicon or Intel) and **Windows 10 or later** (64-bit). Windows on ARM devices, such as the Surface Pro 11, run Silk through Windows' built-in emulation. Silk isn't available for Linux. On iPhone and Android, the [Hey Silk app](/features/phone-app/) sends tasks to Silk on your computer.
 
 ### Can I use Silk on more than one computer?
 
 Yes, up to the number your plan includes. To move Silk to another computer, deactivate it on the old one first. See [Activation & License](/getting-started/activation/#using-silk-on-another-computer).
 
-### Does Silk have to be running for Telegram and scheduled tasks to work?
+### Does my computer have to be on for scheduled tasks and tasks from my phone?
 
-Yes. Both run on your computer, so it needs to be on and awake with Silk open. Turn on **Start Silk at login** in the Scheduled Tasks window (or send `/startup on` in Telegram) so it's always ready, and **Settings → Background tasks → Stay reachable** so a plugged-in computer doesn't fall asleep. See [Keeping your computer reachable](/features/scheduled-tasks/#keeping-your-computer-reachable).
+Yes, unless you have [Silk Cloud](/features/silk-cloud/), which runs them on a cloud computer instead. Otherwise they run on your computer, so it needs to be on and awake with Silk open. Turn on **Start Silk at login** in the Scheduled Tasks window (or send `/startup on` in Telegram) so it's always ready, and **Settings → Background tasks → Stay reachable** so a plugged-in computer doesn't fall asleep. See [Keeping your computer reachable](/features/scheduled-tasks/#keeping-your-computer-reachable).
 
 ### Can I use Silk as a normal app instead of the menu bar?
 
@@ -60,11 +60,23 @@ Yes. From Silk 1.1.84, turn on **Settings → Look & feel → Detached window** 
 
 Yes. Double-tap **Shift** anywhere to open the type bar, or type in the app window. You can paste or drop screenshots and files into any chat box too. See [Typing to Silk](/features/typing/).
 
+### Can Silk work while my computer is off?
+
+Yes, with [Silk Cloud](/features/silk-cloud/). It handles websites, connected apps and research, but it can't use the files or apps on your own computer.
+
+### Is there a phone app?
+
+Yes, for iPhone and Android. See [The Hey Silk Phone App](/features/phone-app/).
+
+### Can Silk's window open when my computer starts?
+
+Not yet. Silk can start when you log in, but it waits in the menu bar or tray until you open it.
+
 ## Languages
 
 ### Does Silk work in my language?
 
-You can **speak** to Silk in English, Spanish, French, Chinese, Japanese or Korean (set it in **Settings → Language**). You can **type** to Silk in almost any language, including through Telegram, and Silk can read screens and apps in any language. If your language isn't on the spoken list, type your requests. See [Languages](/features/push-to-talk/#languages).
+You can **speak** to Silk in English, Spanish, French, Chinese, Japanese or Korean (set it in **Settings → Voice & audio → Language**). [Community members](/features/community/#premium-voices) get 14 more spoken languages. You can **type** to Silk in almost any language, including through Telegram, and Silk can read screens and apps in any language. If your language isn't on the spoken list, type your requests. See [Languages](/features/push-to-talk/#languages).
 
 ## What Silk can do
 
@@ -77,9 +89,17 @@ You can **speak** to Silk in English, Spanish, French, Chinese, Japanese or Kore
 
 ### What are its limits?
 
-- Silk works by **using your screen and apps** the way you would, and through background agents. It isn't a back-end automation platform that connects to your accounts' data directly.
+- Silk works by **using your screen and apps** the way you would, and through background agents. It can also work directly in services you link through [Connected apps](/features/community/#connected-apps) or [MCP servers](/features/mcp-servers/).
 - **Huge clean-ups** (say, 100,000 emails) are best done together: Silk helps you plan the approach and drives your email app's own bulk tools (filters, rules, bulk delete) rather than reading every email one by one.
 - Silk is a capable assistant **for tasks you direct**. It won't independently run a business or build a whole platform on its own. Give it concrete tasks and outcomes and it does them well.
+
+### Can Silk make pictures?
+
+Yes, with a paid ChatGPT plan. See [Making Pictures](/features/pictures/).
+
+### Will Silk tell me out loud when a background task finishes?
+
+No. It plays a sound and shows the result as text.
 
 ### Where did my old conversation go?
 
@@ -88,6 +108,14 @@ Open **History**. Conversations that aren't in a project are kept for 7 days on 
 ### Can I bring my memory over from ChatGPT or Claude?
 
 Yes. In Memory, click **Import**, run the prompt Silk gives you in the other assistant, and paste its answer back. You review every line before anything is saved. See [Memory](/features/memory/#bringing-memory-over-from-chatgpt-claude-or-gemini).
+
+### What does my plan include?
+
+See [Plans & Limits](/reference/plans/) for Basic and paid plans side by side.
+
+### Is paying once for Silk Unlimited better than paying monthly?
+
+Both give you the same plan and features. The only difference is how you pay.
 
 ### What is the Silk community, and is it included in my plan?
 
@@ -113,11 +141,21 @@ To offer a [suggestion](/features/suggestions/), Silk notes which app, window ti
 
 ### Where do my requests go?
 
-Your requests go from your computer to the AI model you chose, through your own OpenRouter account. Your API key is stored on your computer and only sent to OpenRouter. If you use your Claude or ChatGPT subscription instead, requests go to Anthropic or OpenAI through your own account, and Silk never sees your Claude or ChatGPT password.
+Your requests, including what Silk reads on your screen, go from your computer to the AI engine you chose. With OpenRouter, they go through your own account. Your API key is stored on your computer and only sent to OpenRouter. If you use your Claude or ChatGPT subscription instead, requests go to Anthropic or OpenAI through your own account, and Silk never sees your Claude or ChatGPT password.
+
+If you work with sensitive personal data, such as client documents, check that sending it to that AI provider fits your data-protection duties and client agreements first.
+
+### Does Silk save my passwords?
+
+No. Silk is told never to save passwords or other secrets to memory, and it doesn't ask for them in chat. You can see and delete anything it remembers in [Memory](/features/memory/).
+
+### Will Silk delete my files without asking?
+
+Silk asks for your approval before it runs destructive commands, such as deleting files.
 
 ### Does Silk collect data about me?
 
-Silk sends **usage data** (counts and timings, never your screen, recordings, prompts or files). It's linked to your licence email so we can spot when setup gets stuck and send help that fits. You can turn it off in **Settings → Privacy**.
+Silk sends **usage data** (counts and timings, never your screen, recordings, prompts or files). It's linked to your licence email so we can spot when setup gets stuck and send help that fits. You can turn it off in **Settings → Advanced → Share usage stats**.
 
 ## Help and training
 
