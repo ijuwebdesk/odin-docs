@@ -145,7 +145,7 @@ export async function generateDraft(env, ticketId, note = '') {
 
   try {
     const ticket = await loadTicket(db, ticketId)
-    const [transcript, thread, playbook, facts, examples, stored] = await Promise.all([
+    const [transcript, thread, playbook, facts, examples, files] = await Promise.all([
       loadTranscript(db, ticket.conversation_id),
       loadThread(db, ticketId),
       loadPlaybook(db),
@@ -153,6 +153,8 @@ export async function generateDraft(env, ticketId, note = '') {
       loadExamples(db, ticketId),
       loadAttachments(db, ticketId),
     ])
+    // The prompt presents these as the customer's, so leave out images we sent.
+    const stored = files.filter((a) => !a.r2_key.startsWith('outbound/'))
     // Names only: what the AI is told when it can't be shown the files themselves.
     const namesOnly = {
       parts: [],

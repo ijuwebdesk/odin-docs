@@ -1,22 +1,25 @@
 /**
- * GET   /api/admin/tickets/:id — the ticket, its AI chat transcript, email thread and attachments.
+ * GET   /api/admin/tickets/:id — the ticket, its AI chat transcript, email thread and
+ *       attachments, plus the customer's other tickets.
  * PATCH /api/admin/tickets/:id — { status } to reopen, close, or move to or from Outreach,
  *       or { draft } to save an edit.
  */
 import { loadAttachments } from '../../../../server/attachments.js'
 import { error, json, readJson, text } from '../../../../server/http.js'
+import { loadCustomerHistory } from '../../../../server/search.js'
 import { fileAsOutreach, generateDraft, loadThread, loadTicket, loadTranscript } from '../../../../server/tickets.js'
 
 export async function onRequestGet({ env, params }) {
   const ticket = await loadTicket(env.DB, Number(params.id))
   if (!ticket) return error(404, 'No such ticket')
-  const [transcript, thread, stored] = await Promise.all([
+  const [transcript, thread, stored, history] = await Promise.all([
     loadTranscript(env.DB, ticket.conversation_id),
     loadThread(env.DB, ticket.id),
     loadAttachments(env.DB, ticket.id),
+    loadCustomerHistory(env.DB, ticket),
   ])
   const attachments = stored.map(({ r2_key, ...a }) => a)
-  return json({ ticket, transcript, thread, attachments })
+  return json({ ticket, transcript, thread, attachments, history })
 }
 
 export async function onRequestPatch({ request, env, params, waitUntil }) {

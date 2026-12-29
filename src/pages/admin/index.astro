@@ -35,6 +35,17 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
       </div>
     </header>
 
+    <form class="search" data-search role="search">
+      <input
+        type="search"
+        data-search-input
+        maxlength="200"
+        autocomplete="off"
+        aria-label="Search tickets"
+        placeholder="Search tickets: name, email, ticket number, or words in any message"
+      />
+    </form>
+
     <div class="layout" data-layout>
       <aside class="list" data-list aria-label="Tickets"></aside>
       <section class="detail" data-detail aria-live="polite">
@@ -43,6 +54,16 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
     </div>
 
     <section class="insights" data-insights hidden></section>
+    <dialog class="viewer" data-viewer aria-label="Attachment">
+      <div class="viewer-bar">
+        <span class="viewer-name" data-viewer-name></span>
+        <button type="button" class="btn" data-viewer-step="-1" aria-label="Previous">←</button>
+        <button type="button" class="btn" data-viewer-step="1" aria-label="Next">→</button>
+        <a data-viewer-download>Download</a>
+        <button type="button" class="btn" data-viewer-close>Close</button>
+      </div>
+      <div class="viewer-media" data-viewer-media></div>
+    </dialog>
     <div class="toast" data-toast role="status" hidden></div>
   </div>
 </StarlightPage>
@@ -123,15 +144,28 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
     color: var(--sl-color-gray-3);
   }
 
+  .search {
+    margin-bottom: 1rem;
+  }
+  .search input {
+    width: 100%;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--admin-border);
+    border-radius: 0.7rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-gray-1);
+    font: inherit;
+  }
+
   .layout {
     display: grid;
-    grid-template-columns: minmax(16rem, 22rem) 1fr;
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
     gap: 1rem;
     align-items: start;
   }
   @media (max-width: 50rem) {
     .layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .layout[data-open] .list {
       display: none;
@@ -193,8 +227,28 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
     white-space: nowrap;
   }
   .list :global(.item-from) {
+    overflow-wrap: anywhere;
     font-size: 0.85rem;
     color: var(--sl-color-gray-2);
+  }
+  .list :global(.item-snippet) {
+    margin-top: 0.25rem;
+    font-size: 0.82rem;
+    color: var(--sl-color-gray-3);
+    overflow-wrap: anywhere;
+  }
+  .list :global(mark) {
+    padding: 0 0.1rem;
+    border-radius: 0.2rem;
+    color: inherit;
+    background: color-mix(in srgb, var(--sl-color-accent) 35%, transparent);
+  }
+  .list :global(.results) {
+    margin: 0;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--admin-border);
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
   }
   .list :global(.empty) {
     padding: 1.5rem 1rem;
@@ -234,6 +288,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
     overflow-wrap: anywhere;
   }
   .detail :global(.sub) {
+    overflow-wrap: anywhere;
     margin-top: 0.25rem;
     font-size: 0.9rem;
     color: var(--sl-color-gray-3);
@@ -295,6 +350,28 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
   }
   .detail :global(.turn .sl-markdown-content > * + *) {
     margin-top: 0.5rem;
+  }
+
+  .detail :global(.past) {
+    margin-top: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border-style: solid;
+  }
+  .detail :global(.past-subject) {
+    color: var(--sl-color-gray-1);
+    overflow-wrap: anywhere;
+  }
+  .detail :global(.past-meta) {
+    margin: 0 0.4rem;
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
+  }
+  .detail :global(.past-open) {
+    display: inline-block;
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--sl-color-text-accent);
   }
 
   .detail :global(.composer) {
@@ -431,6 +508,100 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
     display: flex;
     gap: 0.3rem;
     flex-wrap: wrap;
+  }
+
+  .viewer {
+    width: min(75rem, 94vw);
+    height: 92vh;
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--admin-border);
+    border-radius: 0.9rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-gray-1);
+  }
+  .viewer[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .viewer::backdrop {
+    background: rgb(0 0 0 / 0.65);
+  }
+  .viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--admin-border);
+  }
+  .viewer-bar a {
+    color: var(--sl-color-text-accent);
+  }
+  .viewer-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .viewer-media {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    padding: 0.75rem;
+  }
+  .viewer-media :global(img) {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .viewer-media :global(iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .detail :global(.reply-images) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .detail :global(.reply-images:empty) {
+    display: none;
+  }
+  .detail :global(.reply-image) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--admin-border);
+    border-radius: 0.6rem;
+    background: var(--sl-color-black);
+    font-size: 0.82rem;
+  }
+  .detail :global(.reply-image img) {
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+    border-radius: 0.4rem;
+  }
+  .detail :global(.reply-image span) {
+    overflow-wrap: anywhere;
+  }
+  .detail :global(.reply-image button) {
+    border: 0;
+    padding: 0.2rem 0.5rem;
+    background: none;
+    color: var(--sl-color-gray-2);
+    font-size: 1.1rem;
+    cursor: pointer;
   }
 
   .toast {

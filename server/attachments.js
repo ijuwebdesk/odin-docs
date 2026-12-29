@@ -1,5 +1,6 @@
 /**
- * Files customers attach to support email. The mailer Worker stores the bytes
+ * Files on support email. Images the team attaches to a reply are stored
+ * under outbound/; the rest is about what customers send. The mailer Worker stores the bytes
  * in R2 and passes their keys along; this records them against the ticket,
  * serves them to the admin, and turns them into something the drafting AI
  * can read: screenshots as images, PDFs through OpenRouter's PDF parser, and
@@ -39,6 +40,31 @@ export function validAttachments(raw) {
       size: Number(a.size) || 0,
       inline: a.inline ? 1 : 0,
     }))
+}
+
+/** Email tops out at 25 MiB once encoded, which adds a third, so 15 MB of files is a safe ceiling. */
+const MAX_OUTGOING = 10
+const MAX_OUTGOING_BYTES = 15 * 1024 * 1024
+
+/** What's wrong with the images picked for a reply, or '' if they can be sent. */
+export function outgoingProblem(files) {
+  if (files.length > MAX_OUTGOING) return `Attach at most ${MAX_OUTGOING} images`
+  if (files.some((f) => !IMAGE_TYPES.has(f.type))) return 'Only PNG, JPEG, GIF and WebP images can be attached'
+  if (files.some((f) => !f.size)) return 'One of the images is empty'
+  if (files.reduce((n, f) => n + f.size, 0) > MAX_OUTGOING_BYTES) return 'The images add up to more than 15 MB'
+  return ''
+}
+
+/** Stores a reply's images, in the shape attachmentInserts() takes. */
+export function storeOutgoing(env, files) {
+  return Promise.all(
+    files.map(async (file) => {
+      const filename = (file.name || 'image').replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 200)
+      const key = `outbound/${crypto.randomUUID()}/${filename}`
+      await env.ATTACHMENTS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } })
+      return { key, filename, contentType: file.type, size: file.size, inline: 0 }
+    }),
+  )
 }
 
 /** Statements recording attachments; `messageId` null means the ticket's first message. */

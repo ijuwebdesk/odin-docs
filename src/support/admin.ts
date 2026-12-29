@@ -2,7 +2,8 @@
  * The support inbox at /admin. Hash routes:
  *   #/open  #/answered  #/closed  #/all   ticket lists
  *   #/outreach                            sales pitches and other unsolicited mail, never drafted
- *   #/t/1001                              one ticket, inside the last list
+ *   #/search/refund                       tickets in any folder matching the search box
+ *   #/t/1001                              one ticket, inside the last list or search
  *   #/insights                            chat stats and doc gaps
  *   #/articles                            "was this page helpful?" votes and comments
  *   #/knowledge                           how the AI drafts are doing, and the facts they learn
@@ -24,6 +25,17 @@ type Ticket = {
   created_at: number
   updated_at: number
 }
+/** A row in the ticket list; `snippet` is the matching text when it came from a search. */
+type ListedTicket = Ticket & { snippet?: string }
+/** Another ticket from the same customer. */
+type PastTicket = Pick<Ticket, 'id' | 'subject' | 'status' | 'created_at' | 'updated_at'>
+type TicketDetail = {
+  ticket: Ticket
+  transcript: ChatTurn[]
+  thread: ThreadMessage[]
+  attachments: Attachment[]
+  history: PastTicket[]
+}
 type ChatTurn = { role: 'user' | 'assistant'; content: string }
 type ThreadMessage = { id: number; direction: 'in' | 'out'; body: string; author: string | null; created_at: number }
 type Attachment = {
@@ -35,6 +47,10 @@ type Attachment = {
   inline: number
 }
 
+/** Limits on images attached to a reply, as enforced in server/attachments.js. */
+const MAX_REPLY_IMAGES = 10
+const MAX_REPLY_BYTES = 15 * 1024 * 1024
+
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 /** Inline images this small are signature logos; they're still listed, just not previewed. */
 const LOGO_SIZE = 20 * 1024
@@ -45,20 +61,37 @@ function fileSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-/** Thumbnails for screenshots, links for everything else. */
+/** Thumbnails for screenshots, links for everything else. Images and PDFs open in the viewer. */
 function renderAttachments(list: Attachment[]) {
   if (!list.length) return ''
   return `<div class="attachments">${list
     .map((a) => {
       const href = `/api/admin/attachments/${a.id}`
       const preview = IMAGE_TYPES.includes(a.content_type) && !(a.inline && a.size < LOGO_SIZE)
-      return `<a class="attachment" href="${href}" target="_blank" rel="noopener" title="${escapeHtml(a.filename)}">
+      const kind = IMAGE_TYPES.includes(a.content_type) ? 'image' : a.content_type === 'application/pdf' ? 'pdf' : ''
+      return `<a class="attachment" href="${href}" ${kind ? `data-view="${kind}"` : 'download'} data-name="${escapeHtml(a.filename)}" title="${escapeHtml(a.filename)}">
           ${preview ? `<img src="${href}" alt="" loading="lazy" />` : '<span class="file-icon" aria-hidden="true">📎</span>'}
           <span class="file-name">${escapeHtml(a.filename)}</span>
           <span class="file-size">${fileSize(a.size)}</span>
         </a>`
     })
     .join('')}</div>`
+}
+
+/** Escaped text with every search word highlighted. */
+function highlight(text: string, query: string) {
+  const words = query
+    .split(/\s+/)
+    .map((w) => w.replace(/^#(?=\d)/, ''))
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (!words.length) return escapeHtml(text)
+  // split() with a capture group puts the matches at the odd positions.
+  return text
+    .split(new RegExp(`(${words.join('|')})`, 'gi'))
+    .map((part, i) => (i % 2 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part)))
+    .join('')
 }
 
 const ref = (id: number) => `SILK-${id}`
@@ -68,7 +101,8 @@ const STALE_DRAFT_MS = 2 * 60_000
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api/admin${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    // Form data sets its own type, with the boundary between its parts.
+    headers: init?.body instanceof FormData ? init.headers : { 'Content-Type': 'application/json', ...init?.headers },
   })
   if (res.status === 401) {
     // The Access session expired; a full load sends the browser back through login.
@@ -86,9 +120,18 @@ export function initAdmin(root: HTMLElement) {
   const list = $('[data-list]')
   const detail = $('[data-detail]')
   const insights = $('[data-insights]')
+  const searchForm = $<HTMLFormElement>('[data-search]')
+  const searchInput = $<HTMLInputElement>('[data-search-input]')
+  const viewer = $<HTMLDialogElement>('[data-viewer]')
   const toastEl = $('[data-toast]')
 
   let tab = 'open'
+  let query = '' // while set, the list shows search results instead of the tab
+  let searchTimer = 0
+  let listRequest = 0
+  let historyOpen = true // stays as the admin left it from ticket to ticket
+  const replyImages = new Map<number, File[]>() // picked but not sent yet, by ticket
+  const pastOpen = new Set<number>() // past tickets expanded on the open ticket
   let openId: number | null = null
   let pollTimer = 0
   let saveTimer = 0
@@ -108,35 +151,48 @@ export function initAdmin(root: HTMLElement) {
     })
   }
 
+  const listHash = () => (query ? `#/search/${encodeURIComponent(query)}` : `#/${tab}`)
+  const backLink = () => `<a class="back" href="${listHash()}">← ${query ? 'Search results' : 'All tickets'}</a>`
+
   // ── List ─────────────────────────────────────────────────────────────────
   async function loadList() {
+    const request = ++listRequest
+    const shown = query
     const data = await api<{
       admin: string
-      tickets: Ticket[]
+      tickets: ListedTicket[]
       counts: Record<string, number>
-    }>(`/tickets?status=${tab}`)
+    }>(shown ? `/tickets?q=${encodeURIComponent(shown)}` : `/tickets?status=${tab}`)
+    if (request !== listRequest) return // a newer search or tab is on its way
     $('[data-who]').textContent = `Signed in as ${data.admin}`
     for (const [status, n] of Object.entries(data.counts)) {
       const el = root.querySelector(`[data-count="${status}"]`)
       if (el) el.textContent = n ? String(n) : ''
     }
 
-    list.innerHTML = data.tickets.length
-      ? data.tickets
+    const found = data.tickets.length
+    const heading = shown && found
+      ? `<p class="results">${found === 200 ? 'First 200 matches' : `${found} ${found === 1 ? 'match' : 'matches'}`} in all folders</p>`
+      : ''
+    list.innerHTML = found
+      ? heading + data.tickets
           .map(
             (t) => `<a class="item" href="#/t/${t.id}" data-id="${t.id}" aria-current="${t.id === openId}">
-              <div class="item-top"><span>${ref(t.id)} · ${timeAgo(t.created_at)}</span>${draftPill(t)}</div>
-              <div class="item-subject">${escapeHtml(t.subject)}</div>
-              <div class="item-from">${escapeHtml(t.name)}</div>
+              <div class="item-top"><span>${highlight(ref(t.id), shown)} · ${timeAgo(t.created_at)}</span>${draftPill(t)}</div>
+              <div class="item-subject">${highlight(t.subject, shown)}</div>
+              <div class="item-from">${highlight(shown ? `${t.name} · ${t.email}` : t.name, shown)}</div>
+              ${t.snippet ? `<div class="item-snippet">${highlight(t.snippet, shown)}</div>` : ''}
             </a>`,
           )
           .join('')
       : `<p class="empty">${
-          tab === 'open'
-            ? 'Inbox zero. Nothing waiting on you.'
-            : tab === 'outreach'
-              ? 'No outreach. Sales pitches and other unsolicited mail land here, without an AI draft or an alert.'
-              : 'No tickets here.'
+          shown
+            ? `No tickets match “${escapeHtml(shown)}”. Every word has to appear somewhere in the ticket, so try fewer.`
+            : tab === 'open'
+              ? 'Inbox zero. Nothing waiting on you.'
+              : tab === 'outreach'
+                ? 'No outreach. Sales pitches and other unsolicited mail land here, without an AI draft or an alert.'
+                : 'No tickets here.'
         }</p>`
   }
 
@@ -154,14 +210,10 @@ export function initAdmin(root: HTMLElement) {
   // ── One ticket ───────────────────────────────────────────────────────────
   async function loadTicket(id: number) {
     clearTimeout(pollTimer)
-    const { ticket, transcript, thread, attachments } = await api<{
-      ticket: Ticket
-      transcript: ChatTurn[]
-      thread: ThreadMessage[]
-      attachments: Attachment[]
-    }>(`/tickets/${id}`)
+    const data = await api<TicketDetail>(`/tickets/${id}`)
+    const { ticket } = data
     if (openId !== id) return // the admin moved on while this loaded
-    renderTicket(ticket, transcript, thread, attachments)
+    renderTicket(data)
 
     // A draft is being written in the background; check back until it lands.
     if (ticket.draft_status === 'pending' && !isStale(ticket)) {
@@ -169,35 +221,10 @@ export function initAdmin(root: HTMLElement) {
     }
   }
 
-  function renderTicket(t: Ticket, transcript: ChatTurn[], thread: ThreadMessage[], attachments: Attachment[]) {
+  /** What the customer first wrote, their AI chat if there was one, and every email since. */
+  function renderConversation({ ticket: t, transcript, thread, attachments }: TicketDetail) {
     const attachedTo = (messageId: number | null) => renderAttachments(attachments.filter((a) => a.message_id === messageId))
-    const drafting = t.draft_status === 'pending' && !isStale(t)
-    const closed = t.status === 'closed'
-    const outreach = t.status === 'outreach'
-
-    detail.innerHTML = `
-      <a class="back" href="#/${tab}">← All tickets</a>
-      <div class="head">
-        <div>
-          <h2>${escapeHtml(t.subject)}</h2>
-          <div class="sub">${ref(t.id)} · ${escapeHtml(t.name)}
-            &lt;<a href="mailto:${escapeHtml(t.email)}">${escapeHtml(t.email)}</a>&gt;
-            · ${new Date(t.created_at).toLocaleString()}</div>
-        </div>
-        <div class="actions" style="margin:0">
-          <span class="pill">${t.status}</span>
-          ${
-            outreach
-              ? `<button type="button" class="btn" data-status="open"
-                  title="Move it to the inbox and draft a reply">Not outreach</button>`
-              : `${closed ? '' : `<button type="button" class="btn" data-status="outreach"
-                  title="No draft or alert, now or for later mail from this sender">Mark as outreach</button>`}
-                <button type="button" class="btn" data-status="${closed ? 'open' : 'closed'}">
-                  ${closed ? 'Reopen' : 'Close'}</button>`
-          }
-        </div>
-      </div>
-
+    return `
       <div class="message"><span class="message-label">${escapeHtml(t.name)} wrote</span><div class="text">${escapeHtml(t.question)}</div>${attachedTo(null)}</div>
 
       ${
@@ -224,6 +251,150 @@ export function initAdmin(root: HTMLElement) {
             <div class="text">${escapeHtml(m.body)}</div>${attachedTo(m.id)}</div>`,
         )
         .join('')}
+    `
+  }
+
+  /** The customer's other tickets. Each expands in place to its whole conversation. */
+  function renderHistory(history: PastTicket[]) {
+    if (!history.length) return '<p class="sub">First ticket from this customer.</p>'
+    const open = history.filter((h) => h.status === 'open').length
+    return `<details data-history ${historyOpen ? 'open' : ''}>
+        <summary>${history.length} other ${history.length === 1 ? 'ticket' : 'tickets'} from this customer${open ? ` · ${open} open` : ''}</summary>
+        ${history
+          .map(
+            (h) => `<details class="past" data-past="${h.id}" ${pastOpen.has(h.id) ? 'open' : ''}>
+              <summary><span class="past-subject">${escapeHtml(h.subject)}</span>
+                <span class="past-meta">${ref(h.id)} · ${new Date(h.created_at).toLocaleDateString()}</span>
+                <span class="pill">${h.status}</span></summary>
+              <a class="past-open" href="#/t/${h.id}">Open this ticket</a>
+              <div data-past-body><p class="placeholder">Loading…</p></div>
+            </details>`,
+          )
+          .join('')}
+      </details>`
+  }
+
+  function wireHistory() {
+    const section = detail.querySelector<HTMLDetailsElement>('[data-history]')
+    section?.addEventListener('toggle', () => (historyOpen = section.open))
+    detail.querySelectorAll<HTMLDetailsElement>('[data-past]').forEach((past) => {
+      const id = Number(past.dataset.past)
+      const body = past.querySelector<HTMLElement>('[data-past-body]')!
+      let loaded = false
+      // Also fires for one rendered already open, so a redraw reloads what was expanded.
+      past.addEventListener('toggle', async () => {
+        if (!past.isConnected) return
+        if (!past.open) return void pastOpen.delete(id)
+        pastOpen.add(id)
+        if (loaded) return
+        loaded = true
+        try {
+          body.innerHTML = renderConversation(await api<TicketDetail>(`/tickets/${id}`))
+        } catch (err) {
+          loaded = false
+          body.innerHTML = `<p class="placeholder">Couldn’t load it: ${escapeHtml((err as Error).message)}</p>`
+        }
+      })
+    })
+  }
+
+  // ── Images attached to the reply ─────────────────────────────────────────
+  /** Picking, pasting or dropping images onto the reply. They upload when it's sent. */
+  function wireReplyImages(id: number, draft: HTMLTextAreaElement) {
+    const composer = detail.querySelector<HTMLElement>('.composer')!
+    const picker = composer.querySelector<HTMLInputElement>('[data-image-picker]')!
+    const strip = composer.querySelector<HTMLElement>('[data-reply-images]')!
+
+    function show() {
+      strip.replaceChildren(
+        ...(replyImages.get(id) ?? []).map((file) => {
+          const item = document.createElement('div')
+          item.className = 'reply-image'
+          const img = document.createElement('img')
+          img.alt = file.name
+          img.src = URL.createObjectURL(file)
+          img.onload = img.onerror = () => URL.revokeObjectURL(img.src)
+          const name = document.createElement('span')
+          name.textContent = `${file.name} · ${fileSize(file.size)}`
+          const remove = document.createElement('button')
+          remove.type = 'button'
+          remove.textContent = '×'
+          remove.setAttribute('aria-label', `Remove ${file.name}`)
+          remove.addEventListener('click', () => {
+            replyImages.set(id, (replyImages.get(id) ?? []).filter((f) => f !== file))
+            show()
+          })
+          item.append(img, name, remove)
+          return item
+        }),
+      )
+    }
+
+    function add(files: File[]) {
+      if (!files.length || draft.disabled) return
+      const images = files.filter((f) => IMAGE_TYPES.includes(f.type))
+      const next = [...(replyImages.get(id) ?? []), ...images]
+      if (next.length > MAX_REPLY_IMAGES) return toast(`Attach at most ${MAX_REPLY_IMAGES} images.`)
+      if (next.reduce((n, f) => n + f.size, 0) > MAX_REPLY_BYTES) return toast('The images add up to more than 15 MB.')
+      if (images.length < files.length) toast('Only PNG, JPEG, GIF and WebP images can be attached.')
+      replyImages.set(id, next)
+      show()
+    }
+
+    composer.querySelector('[data-attach]')!.addEventListener('click', () => picker.click())
+    picker.addEventListener('change', () => {
+      add([...(picker.files ?? [])])
+      picker.value = '' // so the same file can be picked again after removing it
+    })
+    draft.addEventListener('paste', (e) => {
+      const files = [...(e.clipboardData?.files ?? [])]
+      // Copying from a document can carry a picture of the text along with it; the text is what's wanted.
+      if (!files.length || e.clipboardData?.getData('text/plain')) return
+      e.preventDefault()
+      add(files)
+    })
+    composer.addEventListener('dragover', (e) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault()
+    })
+    composer.addEventListener('drop', (e) => {
+      if (!e.dataTransfer?.files.length) return
+      e.preventDefault()
+      add([...e.dataTransfer.files])
+    })
+    show()
+  }
+
+  function renderTicket(data: TicketDetail) {
+    const t = data.ticket
+    const drafting = t.draft_status === 'pending' && !isStale(t)
+    const closed = t.status === 'closed'
+    const outreach = t.status === 'outreach'
+
+    detail.innerHTML = `
+      ${backLink()}
+      <div class="head">
+        <div>
+          <h2>${escapeHtml(t.subject)}</h2>
+          <div class="sub">${ref(t.id)} · ${escapeHtml(t.name)}
+            &lt;<a href="mailto:${escapeHtml(t.email)}">${escapeHtml(t.email)}</a>&gt;
+            · ${new Date(t.created_at).toLocaleString()}</div>
+        </div>
+        <div class="actions" style="margin:0">
+          <span class="pill">${t.status}</span>
+          ${
+            outreach
+              ? `<button type="button" class="btn" data-status="open"
+                  title="Move it to the inbox and draft a reply">Not outreach</button>`
+              : `${closed ? '' : `<button type="button" class="btn" data-status="outreach"
+                  title="No draft or alert, now or for later mail from this sender">Mark as outreach</button>`}
+                <button type="button" class="btn" data-status="${closed ? 'open' : 'closed'}">
+                  ${closed ? 'Reopen' : 'Close'}</button>`
+          }
+        </div>
+      </div>
+
+      ${renderHistory(data.history)}
+      ${renderConversation(data)}
 
       <div class="composer">
         <div class="composer-head">
@@ -239,8 +410,12 @@ export function initAdmin(root: HTMLElement) {
         <textarea data-draft aria-label="Reply to ${escapeHtml(t.name)}" ${drafting ? 'disabled' : ''}
           placeholder="${drafting ? 'The draft will appear here in a few seconds.' : 'Write a reply, or generate a draft below.'}"
         >${escapeHtml(t.draft ?? '')}</textarea>
+        <div class="reply-images" data-reply-images></div>
+        <input type="file" data-image-picker accept="${IMAGE_TYPES.join(',')}" multiple hidden />
         <div class="actions">
           <button type="button" class="btn primary" data-send ${drafting ? 'disabled' : ''}>Approve &amp; send</button>
+          <button type="button" class="btn" data-attach ${drafting ? 'disabled' : ''}
+            title="Or paste or drop images onto the reply">Attach images</button>
           <label class="check"><input type="checkbox" data-close-after /> Close after sending</label>
           <span class="hint">⌘/Ctrl + Enter sends</span>
         </div>
@@ -254,10 +429,13 @@ export function initAdmin(root: HTMLElement) {
         </div>
       </div>`
 
+    wireHistory()
     const draft = detail.querySelector<HTMLTextAreaElement>('[data-draft]')!
     const send = detail.querySelector<HTMLButtonElement>('[data-send]')!
     const regenerate = detail.querySelector<HTMLButtonElement>('[data-regenerate]')!
     const note = detail.querySelector<HTMLInputElement>('[data-note]')!
+
+    wireReplyImages(t.id, draft)
 
     // Edits are saved as you type, so a half-written reply survives a reload.
     draft.addEventListener('input', () => {
@@ -279,7 +457,12 @@ export function initAdmin(root: HTMLElement) {
       send.textContent = 'Sending…'
       try {
         const close = detail.querySelector<HTMLInputElement>('[data-close-after]')!.checked
-        await api(`/tickets/${t.id}/reply`, { method: 'POST', body: JSON.stringify({ body, close }) })
+        const form = new FormData()
+        form.set('body', body)
+        form.set('close', String(close))
+        for (const file of replyImages.get(t.id) ?? []) form.append('images', file)
+        await api(`/tickets/${t.id}/reply`, { method: 'POST', body: form })
+        replyImages.delete(t.id)
         toast(`Reply sent to ${t.email}`)
         await Promise.all([loadList(), loadTicket(t.id)])
       } catch (err) {
@@ -330,7 +513,7 @@ export function initAdmin(root: HTMLElement) {
   // ── New ticket, on a customer's behalf ───────────────────────────────────
   function renderNewTicket() {
     detail.innerHTML = `
-      <a class="back" href="#/${tab}">← All tickets</a>
+      ${backLink()}
       <h2>New ticket</h2>
       <p class="sub">For a request that reached you another way: a call, a DM, a chat. The AI drafts a
         reply as usual, and replies go to the customer by email.</p>
@@ -347,7 +530,7 @@ export function initAdmin(root: HTMLElement) {
           Email the customer a confirmation with their ticket number</label>
         <div class="actions">
           <button type="submit" class="btn primary" data-create>Create ticket</button>
-          <a href="#/${tab}">Cancel</a>
+          <a href="${listHash()}">Cancel</a>
         </div>
       </form>`
 
@@ -372,6 +555,8 @@ export function initAdmin(root: HTMLElement) {
         })
         toast(`${ref(id)} created`)
         tab = 'open'
+        query = ''
+        searchInput.value = ''
         location.hash = `#/t/${id}`
       } catch (err) {
         toast((err as Error).message)
@@ -629,6 +814,9 @@ export function initAdmin(root: HTMLElement) {
   // ── Routing ──────────────────────────────────────────────────────────────
   async function route() {
     clearTimeout(pollTimer)
+    clearTimeout(searchTimer)
+    pastOpen.clear()
+    viewer.close()
     const hash = location.hash.replace(/^#\/?/, '') || 'open'
     try {
       const pages: Record<string, () => Promise<void>> = {
@@ -638,6 +826,8 @@ export function initAdmin(root: HTMLElement) {
       }
       if (pages[hash]) {
         openId = null
+        query = ''
+        searchInput.value = ''
         markTab(hash)
         layout.hidden = true
         insights.hidden = false
@@ -647,6 +837,7 @@ export function initAdmin(root: HTMLElement) {
       layout.hidden = false
       insights.hidden = true
 
+      const searchMatch = hash.match(/^search\/(.+)$/)
       const ticketMatch = hash.match(/^t\/(\d+)$/)
       if (ticketMatch) {
         openId = Number(ticketMatch[1])
@@ -655,18 +846,99 @@ export function initAdmin(root: HTMLElement) {
         openId = null
         layout.setAttribute('data-open', '')
         renderNewTicket()
+      } else if (searchMatch) {
+        query = decodeURIComponent(searchMatch[1]).trim()
+        // Not while they're typing: it would eat a trailing space.
+        if (searchInput.value.trim() !== query) searchInput.value = query
+        openId = null
+        layout.removeAttribute('data-open')
+        detail.innerHTML = '<p class="placeholder">Select a ticket.</p>'
       } else {
+        query = ''
+        searchInput.value = ''
         tab = ['open', 'answered', 'closed', 'all', 'outreach'].includes(hash) ? hash : 'open'
         openId = null
         layout.removeAttribute('data-open')
         detail.innerHTML = '<p class="placeholder">Select a ticket.</p>'
       }
-      markTab(tab)
+      markTab(query ? '' : tab)
       await Promise.all([loadList(), openId ? loadTicket(openId) : null])
     } catch (err) {
       toast((err as Error).message)
     }
   }
+
+  // ── Viewer: images and PDFs, over the page ───────────────────────────────
+  let viewing: HTMLAnchorElement[] = []
+  let viewIndex = 0
+
+  function view(index: number) {
+    viewIndex = (index + viewing.length) % viewing.length
+    const link = viewing[viewIndex]
+    const pdf = link.dataset.view === 'pdf'
+    const media = document.createElement(pdf ? 'iframe' : 'img')
+    media.src = link.href
+    if (media instanceof HTMLImageElement) media.alt = link.dataset.name!
+    else media.title = link.dataset.name!
+    viewer.querySelector('[data-viewer-media]')!.replaceChildren(media)
+    viewer.querySelector('[data-viewer-name]')!.textContent =
+      link.dataset.name! + (viewing.length > 1 ? ` (${viewIndex + 1} of ${viewing.length})` : '')
+    const download = viewer.querySelector<HTMLAnchorElement>('[data-viewer-download]')!
+    download.href = link.href
+    download.download = link.dataset.name!
+    viewer.querySelectorAll<HTMLElement>('[data-viewer-step]').forEach((b) => (b.hidden = viewing.length < 2))
+    if (!viewer.open) viewer.showModal()
+  }
+
+  detail.addEventListener('click', (e) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('[data-view]')
+    // Cmd/Ctrl/Shift-click still opens a tab or window, as on any link.
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    // Step through the files of the same ticket, not those of a past one shown beside it.
+    const scope = link.closest('[data-past]') ?? detail
+    viewing = [...scope.querySelectorAll<HTMLAnchorElement>('[data-view]')].filter(
+      (a) => (a.closest('[data-past]') ?? detail) === scope,
+    )
+    view(viewing.indexOf(link))
+  })
+  viewer.addEventListener('click', (e) => {
+    const target = e.target as Element
+    const step = target.closest<HTMLElement>('[data-viewer-step]')
+    if (step) view(viewIndex + Number(step.dataset.viewerStep))
+    // A click on the dialog or its empty space, not on the media or the bar.
+    else if (target === viewer || target.matches('[data-viewer-media]') || target.closest('[data-viewer-close]')) viewer.close()
+  })
+  viewer.addEventListener('keydown', (e) => {
+    if (viewing.length < 2) return
+    if (e.key === 'ArrowLeft') view(viewIndex - 1)
+    if (e.key === 'ArrowRight') view(viewIndex + 1)
+  })
+  viewer.addEventListener('close', () => viewer.querySelector('[data-viewer-media]')!.replaceChildren())
+
+  // ── Search ───────────────────────────────────────────────────────────────
+  function runSearch() {
+    clearTimeout(searchTimer)
+    const next = searchInput.value.trim()
+    if (next === query) return
+    const refining = location.hash.startsWith('#/search/')
+    query = next
+    // Refining a search replaces it, so Back leaves the search instead of replaying each keystroke.
+    if (refining) {
+      history.replaceState(null, '', listHash())
+      route()
+    } else {
+      location.hash = listHash()
+    }
+  }
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer)
+    searchTimer = window.setTimeout(runSearch, 300)
+  })
+  searchForm.addEventListener('submit', (e) => {
+    e.preventDefault()
+    runSearch()
+  })
 
   window.addEventListener('hashchange', route)
   route()

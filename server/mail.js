@@ -95,8 +95,11 @@ export function confirmToCustomer(env, ticket) {
   })
 }
 
-/** An agent's reply to the customer, threaded under the confirmation email. */
-export function replyToCustomer(env, ticket, body) {
+/**
+ * An agent's reply to the customer, threaded under the confirmation email.
+ * `attachments` are files already in R2, which the mailer reads by key.
+ */
+export function replyToCustomer(env, ticket, body, attachments = []) {
   const footer = `\n\n—\nTicket ${ticketRef(ticket.id)} · Reply to this email if you need anything else.`
   const anchor = ticket.thread_message_id?.replace(/^<?(.*?)>?$/, '<$1>')
   const headers = anchor ? { 'In-Reply-To': anchor, References: anchor } : undefined
@@ -107,5 +110,6 @@ export function replyToCustomer(env, ticket, body) {
     text: body + footer,
     html: toHtml(body + footer),
     headers,
+    attachments: attachments.map(({ key, filename, contentType }) => ({ key, filename, contentType })),
   })
 }

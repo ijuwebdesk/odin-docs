@@ -62,6 +62,17 @@ async function forwardToTeam(message, env, reason) {
   await message.forward(env.FALLBACK_FORWARD)
 }
 
+/** The files for an outgoing email, read from R2. Throws if one is missing, so it is never sent without. */
+function loadOutgoing(env, attachments = []) {
+  return Promise.all(
+    attachments.map(async ({ key, filename, contentType }) => {
+      const object = await env.ATTACHMENTS.get(key)
+      if (!object) throw new Error(`Attachment not found: ${filename}`)
+      return { content: await object.arrayBuffer(), filename, type: contentType, disposition: 'attachment' }
+    }),
+  )
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
@@ -69,9 +80,18 @@ export default {
       return new Response('Not found', { status: 404 })
     }
 
-    const { from, to, replyTo, subject, text, html, headers } = await request.json()
+    const { from, to, replyTo, subject, text, html, headers, attachments } = await request.json()
     try {
-      const result = await env.EMAIL.send({ from, to, replyTo, subject, text, html, headers })
+      const result = await env.EMAIL.send({
+        from,
+        to,
+        replyTo,
+        subject,
+        text,
+        html,
+        headers,
+        attachments: attachments?.length ? await loadOutgoing(env, attachments) : undefined,
+      })
       return Response.json({ messageId: result.messageId })
     } catch (err) {
       console.error('send failed', { to, subject, error: String(err) })

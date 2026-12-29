@@ -1,4 +1,4 @@
-/** GET /api/admin/attachments/:id — a customer's attachment: images and PDFs open in the browser, the rest download. */
+/** GET /api/admin/attachments/:id — a file on a ticket: images and PDFs open in the browser, the rest download. */
 import { error } from '../../../../server/http.js'
 import { serveAttachment } from '../../../../server/attachments.js'
 
