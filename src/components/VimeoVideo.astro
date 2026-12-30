@@ -1,0 +1,53 @@
+---
+/**
+ * A narrated Vimeo video with sound and player controls. For silent looping
+ * clips use DemoClip instead. The default frame fits the 1662x1080 screen
+ * recordings cut from the Silk 1.1.90 live session.
+ */
+interface Props {
+  id: string
+  title: string
+  caption?: string
+  width?: number
+  height?: number
+}
+const { id, title, caption, width = 1662, height = 1080 } = Astro.props
+---
+
+<figure class="vimeo-video">
+  <div class="vimeo-video-frame" style={`aspect-ratio:${width}/${height}`}>
+    <iframe
+      src={`https://player.vimeo.com/video/${id}?dnt=1&title=0&byline=0&portrait=0`}
+      title={title}
+      loading="lazy"
+      allow="autoplay; fullscreen; picture-in-picture"
+      allowfullscreen
+    ></iframe>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .vimeo-video {
+    margin: 1.5rem 0;
+  }
+  .vimeo-video-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #0d0d14;
+  }
+  .vimeo-video-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .vimeo-video figcaption {
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+    text-align: center;
+  }
+</style>
